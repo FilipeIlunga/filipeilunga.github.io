@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filipe Ilunga — Desenvolvedor iOS Sênior</title>
+<meta name="description" content="Filipe Ilunga Xindanhi — Desenvolvedor iOS Sênior. Swift, SwiftUI, Flutter, arquiteturas escaláveis e comunicação em tempo real.">
+<meta name="color-scheme" content="light dark">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  /* Cores — light */
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --text: #1D1D1F;
+  --text-secondary: #6E6E73;
+  --text-tertiary: #86868B;
+  --accent: #007AFF;
+  --hairline: rgba(0, 0, 0, 0.08);
+  --hairline-soft: rgba(0, 0, 0, 0.05);
+  --shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  --island-bg: rgba(255, 255, 255, 0.8);
+  --island-border: rgba(0, 0, 0, 0.06);
+
+  /* Liquid Glass */
+  --glass-bg: rgba(255, 255, 255, 0.42);
+  --glass-specular-top: rgba(255, 255, 255, 0.9);
+  --glass-specular-bottom: rgba(255, 255, 255, 0.35);
+  --glass-specular-side: rgba(255, 255, 255, 0.5);
+  --glass-sheen: rgba(255, 255, 255, 0.5);
+  --glass-lens: rgba(255, 255, 255, 0.55);
+  --glass-depth: rgba(0, 0, 0, 0.1);
+
+  /* Ícones estilo Ajustes (cores sólidas do sistema iOS) */
+  --ios-blue: #007AFF;
+  --ios-green: #34C759;
+  --ios-gray: #8E8E93;
+  --ios-black: #1D1D1F;
+
+  /* Geometria */
+  --radius: 20px;
+  --radius-sm: 12px;
+
+  /* Ritmo vertical */
+  --section-gap: clamp(120px, 16vw, 200px);
+  --card-pad: clamp(28px, 4vw, 44px);
+
+  /* Tipografia */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #1D1D1F;
+  --text: #F5F5F7;
+  --text-secondary: #A1A1A6;
+  --text-tertiary: #86868B;
+  --accent: #0A84FF;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-soft: rgba(255, 255, 255, 0.08);
+  --shadow: none;
+  --island-bg: rgba(29, 29, 31, 0.8);
+  --island-border: rgba(255, 255, 255, 0.1);
+
+  /* Liquid Glass — escuro */
+  --glass-bg: rgba(28, 28, 30, 0.38);
+  --glass-specular-top: rgba(255, 255, 255, 0.25);
+  --glass-specular-bottom: rgba(255, 255, 255, 0.06);
+  --glass-specular-side: rgba(255, 255, 255, 0.1);
+  --glass-sheen: rgba(255, 255, 255, 0.09);
+  --glass-lens: rgba(255, 255, 255, 0.1);
+  --glass-depth: rgba(0, 0, 0, 0.5);
+  --ios-black: #F5F5F7;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--accent); color: #fff; }
+
+a { color: inherit; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 clamp(24px, 5vw, 48px);
+}
+
+section { margin-top: var(--section-gap); }
+
+/* ============================================================
+   NAV — pílula flutuante com Liquid Glass
+   ============================================================ */
+.nav {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid transparent;
+  /* Camadas do vidro: aro especular em cima, sombra de profundidade embaixo */
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular-top),
+    inset 0 -1px 0 0 var(--glass-specular-bottom),
+    inset 1px 0 0 0 var(--glass-specular-side),
+    inset -1px 0 0 0 var(--glass-specular-side),
+    0 8px 24px var(--glass-depth);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Refração: brilho curvo que percorre a superfície, como luz na borda do vidro */
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 160% at 50% -40%, var(--glass-sheen) 0%, transparent 55%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.nav a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+}
+
+/* No hover, o item vira uma "lente" dentro do vidro */
+.nav a:hover {
+  color: var(--text);
+  background: var(--glass-lens);
+  box-shadow: inset 0 1px 0 0 var(--glass-specular-top);
+}
+
+/* Switch iOS — discreto, dentro da pílula */
+.theme-switch {
+  width: 44px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.32);
+  cursor: pointer;
+  position: relative;
+  margin-left: 4px;
+  flex-shrink: 0;
+  transition: background 0.25s ease;
+}
+
+.theme-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 0.25s ease;
+}
+
+[data-theme="dark"] .theme-switch { background: var(--ios-green); }
+[data-theme="dark"] .theme-switch::after { transform: translateX(18px); }
+
+/* ============================================================
+   HERO — tipografia editorial, respiro máximo
+   ============================================================ */
+.hero {
+  padding-top: clamp(160px, 24vh, 260px);
+}
+
+.hero .kicker {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.hero h1 {
+  font-size: clamp(44px, 7.5vw, 88px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.03;
+  max-width: 15ch;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--text-tertiary);
+}
+
+.hero .lead {
+  margin-top: 40px;
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+  max-width: 56ch;
+}
+
+.hero .actions {
+  margin-top: 56px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 13px 26px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  transition: opacity 0.2s ease;
+}
+
+.btn:hover { opacity: 0.8; }
+
+.link {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.link:hover { text-decoration: underline; }
+
+/* ============================================================
+   SEÇÕES — cabeçalho editorial
+   ============================================================ */
+.section-header { margin-bottom: 56px; }
+
+.section-header .label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 14px;
+}
+
+.section-header h2 {
+  font-size: clamp(30px, 4.5vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  max-width: 24ch;
+}
+
+/* ============================================================
+   BENTO GRID — cards estilo widgets do iOS
+   ============================================================ */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 20px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: var(--card-pad);
+  box-shadow: var(--shadow);
+}
+
+.card .widget-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 18px;
+}
+
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-6 { grid-column: span 6; }
+
+/* Widget: número grande (estilo widget de Atividade) */
+.stat .value {
+  font-size: clamp(40px, 5vw, 56px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.stat .caption {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--text-secondary);
+  max-width: 26ch;
+}
+
+/* Widget: lista de stack técnica */
+.tech-list { list-style: none; }
+
+.tech-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--hairline-soft);
+  font-size: 16px;
+}
+
+.tech-list li:last-child { border-bottom: none; padding-bottom: 0; }
+.tech-list li:first-child { padding-top: 0; }
+
+.tech-list .k { font-weight: 600; letter-spacing: -0.01em; }
+.tech-list .v { font-size: 14px; color: var(--text-secondary); text-align: right; }
+
+/* Widget: texto corrido (sobre) */
+.about p {
+  font-size: 17px;
+  color: var(--text-secondary);
+  letter-spacing: -0.005em;
+}
+
+.about p + p { margin-top: 16px; }
+
+.about strong { color: var(--text); font-weight: 600; }
+
+/* ============================================================
+   EXPERIÊNCIA — linha do tempo conectada
+   ============================================================ */
+.jobs {
+  position: relative;
+  padding-left: 44px;
+}
+
+/* Trilho vertical */
+.jobs::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--hairline);
+}
+
+.job {
+  position: relative;
+  padding-bottom: 72px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.job.visible { opacity: 1; transform: translateY(0); }
+
+.job:last-child { padding-bottom: 0; }
+
+/* Nó da linha do tempo */
+.job::before {
+  content: "";
+  position: absolute;
+  left: -44px;
+  top: 7px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--text-tertiary);
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.job:hover::before {
+  border-color: var(--accent);
+  transform: scale(1.2);
+}
+
+/* Nó da posição atual: preenchido com o accent */
+.job:first-child::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.job .meta { margin-bottom: 10px; }
+
+/* Logo da empresa + cabeçalho */
+.job-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.job-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.job-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 7px;
+}
+
+/* Fallback: monograma quando o arquivo de logo não existe */
+.job-logo .monogram {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-secondary);
+}
+
+.job .meta .period {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.job .meta .current {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ios-green);
+}
+
+.job h3 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.job .role {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.job ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 68ch;
+}
+
+.job li {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.job .stack-line {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+/* ============================================================
+   PROJETOS
+   ============================================================ */
+.project h3 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: 12px;
+}
+
+.project p {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.project .stack-line {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+/* ============================================================
+   CONTATO — grupo estilo app Ajustes do iOS
+   ============================================================ */
+.settings-note {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 var(--card-pad) 8px;
+}
+
+.settings-group {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  overflow: hidden;
+  max-width: 560px;
+  box-shadow: var(--shadow);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.settings-row:hover { background: var(--hairline-soft); }
+
+.settings-row + .settings-row { border-top: 1px solid var(--hairline-soft); }
+
+.settings-row .app-glyph {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.settings-row .row-label {
+  font-size: 16px;
+  flex-grow: 1;
+}
+
+.settings-row .row-value {
+  font-size: 15px;
+  color: var(--text-tertiary);
+}
+
+.settings-row .chevron {
+  color: var(--text-tertiary);
+  font-size: 15px;
+  opacity: 0.6;
+}
+
+/* ============================================================
+   FORMAÇÃO + FOOTER
+   ============================================================ */
+.edu {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 32px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.edu h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.edu p { font-size: 15px; color: var(--text-secondary); margin-top: 2px; }
+.edu .period { font-size: 14px; color: var(--text-tertiary); }
+
+footer {
+  margin-top: var(--section-gap);
+  padding: 48px 0 64px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   RESPONSIVO
+   ============================================================ */
+@media (max-width: 900px) {
+  .span-2, .span-3, .span-4 { grid-column: span 3; }
+}
+
+@media (max-width: 640px) {
+  .bento { grid-template-columns: 1fr; }
+  .span-2, .span-3, .span-4, .span-6 { grid-column: span 1; }
+
+  .jobs { padding-left: 32px; }
+  .job { padding-bottom: 56px; }
+  .job::before { left: -32px; }
+
+  .nav { max-width: calc(100vw - 24px); overflow-x: auto; }
+  .nav a { font-size: 13px; padding: 7px 12px; }
+
+  .settings-note { margin-left: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+  .job { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Navegação principal">
+  <a href="#stack">Stack</a>
+  <a href="#experiencia">Experiência</a>
+  <a href="#projetos">Projetos</a>
+  <a href="#contato">Contato</a>
+  <button class="theme-switch" id="themeSwitch" aria-label="Alternar modo escuro" role="switch" aria-checked="false"></button>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero container">
+  <p class="kicker">Filipe Ilunga Xindanhi · Campinas, SP</p>
+  <h1>Desenvolvedor iOS Sênior. <em>Arquitetura, performance e produto.</em></h1>
+  <p class="lead">Construo aplicativos escaláveis em Swift, SwiftUI e Flutter — do system design ao deploy na App Store. Especialista em arquiteturas maduras, comunicação em tempo real e experiências Offline-First.</p>
+  <div class="actions">
+    <a class="btn" href="#contato">Entrar em contato</a>
+    <a class="link" href="https://github.com/FilipeIlunga" target="_blank" rel="noopener">Ver GitHub &rarr;</a>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ============ BENTO: SOBRE + STACK + NÚMEROS ============ -->
+  <section id="stack">
+    <div class="section-header">
+      <p class="label">Visão geral</p>
+      <h2>Engenharia mobile com foco em escalabilidade e manutenibilidade.</h2>
+    </div>
+
+    <div class="bento">
+
+      <div class="card about span-4">
+        <p class="widget-label">Sobre</p>
+        <p>Tenho vivência em <strong>todo o ciclo de vida do produto</strong>: da concepção e system design até a publicação na App Store e Google Play. Meu foco é resolver problemas complexos de engenharia que impactam diretamente a experiência do usuário e a sustentabilidade do código.</p>
+        <p>Trabalho com arquiteturas robustas (<strong>MVVM-C Clean, VIPER</strong>), Backend-for-Frontend em <strong>Vapor</strong> e integrações em tempo real com WebSockets, RabbitMQ e MQTT. Valorizo aplicações resilientes, com padrões como <strong>Offline-First</strong> e Optimistic Updates.</p>
+      </div>
+
+      <div class="card stat span-2">
+        <p class="widget-label">Experiência</p>
+        <p class="value">5+</p>
+        <p class="caption">anos construindo apps nativos e multiplataforma</p>
+      </div>
+
+      <div class="card span-3">
+        <p class="widget-label">Plataforma Apple</p>
+        <ul class="tech-list">
+          <li><span class="k">Swift</span><span class="v">SwiftUI · UIKit · Combine</span></li>
+          <li><span class="k">Arquitetura</span><span class="v">MVVM-C Clean · VIPER · Needle</span></li>
+          <li><span class="k">Backend</span><span class="v">Vapor (BFF) · REST</span></li>
+          <li><span class="k">Testes</span><span class="v">XCTest · Swift Testing · TDD</span></li>
+        </ul>
+      </div>
+
+      <div class="card span-3">
+        <p class="widget-label">Multiplataforma &amp; Infra</p>
+        <ul class="tech-list">
+          <li><span class="k">Flutter</span><span class="v">Dart · Offline-First</span></li>
+          <li><span class="k">Tempo real</span><span class="v">WebSockets · RabbitMQ · MQTT</span></li>
+          <li><span class="k">Serviços</span><span class="v">CoreData · Firebase · Crashlytics</span></li>
+          <li><span class="k">DevOps</span><span class="v">CI/CD · SPM · Git · Azure</span></li>
+        </ul>
+      </div>
+
+      <div class="card stat span-2">
+        <p class="widget-label">Migração RN &rarr; Flutter</p>
+        <p class="value">100%</p>
+        <p class="caption">de retenção da base de usuários em seamless update</p>
+      </div>
+
+      <div class="card stat span-2">
+        <p class="widget-label">App Store</p>
+        <p class="value">iOS · watchOS · tvOS</p>
+        <p class="caption">apps publicados de ponta a ponta</p>
+      </div>
+
+      <div class="card stat span-2">
+        <p class="widget-label">Formação</p>
+        <p class="value">UFRGS</p>
+        <p class="caption">Bacharel em Ciência da Computação · Apple Developer Academy Alumni</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ EXPERIÊNCIA ============ -->
+  <section id="experiencia">
+    <div class="section-header">
+      <p class="label">Experiência</p>
+      <h2>Trajetória profissional.</h2>
+    </div>
+
+    <div class="jobs">
+
+      <article class="job">
+        <div class="meta">
+          <p class="period">Abr 2026 — Atual</p>
+          <span class="current">● Posição atual</span>
+        </div>
+        <div>
+          <div class="job-brand">
+            <div class="job-logo">
+              <img src="assets/logos/ciandt.png" alt="Logo da CI&amp;T" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'monogram',textContent:'CT'}))">
+            </div>
+            <div>
+              <h3>CI&amp;T</h3>
+              <p class="role">Desenvolvedor iOS Sênior</p>
+            </div>
+          </div>
+          <ul>
+            <li>Time responsável por produtos de crédito no app de um banco: simulação, contratação digital e esteira de análise.</li>
+            <li>Decisões de arquitetura mobile com MVVM-C Clean, modularização e injeção de dependência via Needle.</li>
+            <li>Interfaces com SwiftUI e Combine, com foco em escalabilidade e reutilização de componentes.</li>
+            <li>Qualidade com XCTest, Swift Testing e code review; segurança e compliance em produto financeiro regulado.</li>
+            <li>Participação em entrevistas técnicas avaliando candidatos a vagas de iOS sênior.</li>
+          </ul>
+          <p class="stack-line">SwiftUI · MVVM-C Clean · Needle · Swift Testing · Fintech</p>
+        </div>
+      </article>
+
+      <article class="job">
+        <div class="meta">
+          <p class="period">Jul 2024 — Mar 2026</p>
+        </div>
+        <div>
+          <div class="job-brand">
+            <div class="job-logo">
+              <img src="assets/logos/bornlogic.png" alt="Logo da Bornlogic" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'monogram',textContent:'BL'}))">
+            </div>
+            <div>
+              <h3>Bornlogic</h3>
+              <p class="role">Desenvolvedor iOS</p>
+            </div>
+          </div>
+          <ul>
+            <li>Desenvolvimento do SDK de mensagens e do App Inbox, interceptando mensagens de redes sociais para lojas físicas.</li>
+            <li>Construção de um BFF em Swift (Vapor), com RabbitMQ para eventos e WebSockets para mensagens em tempo real.</li>
+            <li>Liderança na modernização arquitetural: introdução do padrão Coordinator (MVVM-C) e VIPER para escalabilidade.</li>
+            <li>Migração de fluxos críticos de UIKit para SwiftUI utilizando Combine.</li>
+          </ul>
+          <p class="stack-line">Vapor · RabbitMQ · WebSockets · VIPER · SDK</p>
+        </div>
+      </article>
+
+      <article class="job">
+        <div class="meta">
+          <p class="period">Fev 2023 — Dez 2024</p>
+        </div>
+        <div>
+          <div class="job-brand">
+            <div class="job-logo">
+              <img src="assets/logos/academy.png" alt="Logo da Apple Developer Academy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'monogram',textContent:'AD'}))">
+            </div>
+            <div>
+              <h3>Apple Developer Academy · PUCRS</h3>
+              <p class="role">Desenvolvedor iOS</p>
+            </div>
+          </div>
+          <ul>
+            <li>Desenvolvimento end-to-end (ideação, design, código e publicação) de apps para iOS, watchOS e tvOS na App Store.</li>
+            <li>Aplicação prática de Clean Architecture e princípios SOLID.</li>
+            <li>Atuação como Product Owner e Scrum Master em projetos internos.</li>
+          </ul>
+          <p class="stack-line">watchOS · tvOS · Clean Architecture · SOLID</p>
+        </div>
+      </article>
+
+      <article class="job">
+        <div class="meta">
+          <p class="period">Jul 2023 — Jul 2024</p>
+        </div>
+        <div>
+          <div class="job-brand">
+            <div class="job-logo">
+              <img src="assets/logos/citeb.png" alt="Logo da Fundação CITeB" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'monogram',textContent:'CB'}))">
+            </div>
+            <div>
+              <h3>Fundação CITeB · Cliente Intelbras</h3>
+              <p class="role">Desenvolvedor Mobile &amp; Chatbot</p>
+            </div>
+          </div>
+          <ul>
+            <li>Desenvolvimento em Flutter do módulo de energia solar off-grid da Intelbras.</li>
+            <li>Comunicação IoT via MQTT entre app e controladores de carga: status de bateria e alertas em tempo real.</li>
+            <li>Chatbots corporativos integrados à plataforma Take Blip.</li>
+          </ul>
+          <p class="stack-line">Flutter · MQTT · IoT · Take Blip</p>
+        </div>
+      </article>
+
+      <article class="job">
+        <div class="meta">
+          <p class="period">Ago 2021 — Fev 2023</p>
+        </div>
+        <div>
+          <div class="job-brand">
+            <div class="job-logo">
+              <img src="assets/logos/nelogica.png" alt="Logo da Nelogica" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'monogram',textContent:'NL'}))">
+            </div>
+            <div>
+              <h3>Nelogica</h3>
+              <p class="role">Desenvolvedor iOS</p>
+            </div>
+          </div>
+          <ul>
+            <li>Desenvolvimento e sustentação do Profit Mobile, a principal plataforma do mercado financeiro brasileiro.</li>
+            <li>Otimização crítica de networking: migração do WebSocket de texto para binário, reduzindo drasticamente tráfego e latência.</li>
+            <li>Gestão de releases na App Store e monitoramento de estabilidade via Crashlytics.</li>
+          </ul>
+          <p class="stack-line">WebSocket binário · Performance · Crashlytics · Fintech</p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ PROJETOS ============ -->
+  <section id="projetos">
+    <div class="section-header">
+      <p class="label">Projetos independentes</p>
+      <h2>Trabalhos como freelancer.</h2>
+    </div>
+
+    <div class="bento">
+      <article class="card project span-3">
+        <p class="widget-label">Logística</p>
+        <h3>Migração React Native &rarr; Flutter</h3>
+        <p>Liderança na migração completa de um app de logística, com seamless update nas lojas e retenção de 100% da base de usuários. Arquitetura Offline-First, background sync, Optimistic Updates e proteção de dados via iOS Keychain / Android Keystore.</p>
+        <p class="stack-line">Flutter · Offline-First · Keychain · Keystore</p>
+      </article>
+
+      <article class="card project span-3">
+        <p class="widget-label">Streaming</p>
+        <h3>Plataforma de áudio institucional</h3>
+        <p>Idealização e desenvolvimento do zero de um app cross-platform (iOS/Android) para distribuição de conteúdo institucional, com UX fluida inspirada nos grandes players de streaming.</p>
+        <p class="stack-line">iOS · Android · Streaming · UX</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ FORMAÇÃO ============ -->
+  <section id="formacao">
+    <div class="section-header">
+      <p class="label">Formação</p>
+      <h2>Educação.</h2>
+    </div>
+    <div class="edu">
+      <div>
+        <h3>Bacharelado em Ciência da Computação</h3>
+        <p>Universidade Federal do Rio Grande do Sul (UFRGS)</p>
+      </div>
+      <span class="period">2020 — 2024</span>
+    </div>
+  </section>
+
+  <!-- ============ CONTATO — estilo app Ajustes ============ -->
+  <section id="contato">
+    <div class="section-header">
+      <p class="label">Contato</p>
+      <h2>Vamos conversar.</h2>
+    </div>
+
+    <p class="settings-note">Canais</p>
+    <div class="settings-group">
+      <a class="settings-row" href="mailto:filipeilunga@gmail.com">
+        <span class="app-glyph" style="background: var(--ios-blue);">@</span>
+        <span class="row-label">E-mail</span>
+        <span class="row-value">filipeilunga@gmail.com</span>
+        <span class="chevron">&#8250;</span>
+      </a>
+      <a class="settings-row" href="https://github.com/FilipeIlunga" target="_blank" rel="noopener">
+        <span class="app-glyph" style="background: var(--ios-gray);">&lt;/&gt;</span>
+        <span class="row-label">GitHub</span>
+        <span class="row-value">FilipeIlunga</span>
+        <span class="chevron">&#8250;</span>
+      </a>
+      <a class="settings-row" href="https://www.linkedin.com/in/filipe-ilunga" target="_blank" rel="noopener">
+        <span class="app-glyph" style="background: #0A66C2;">in</span>
+        <span class="row-label">LinkedIn</span>
+        <span class="row-value">filipe-ilunga</span>
+        <span class="chevron">&#8250;</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="container">
+  <span>Filipe Ilunga Xindanhi</span>
+  <span>Campinas, SP — Brasil</span>
+</footer>
+
+<script>
+(function () {
+  var switchBtn = document.getElementById("themeSwitch");
+  var root = document.documentElement;
+  var current;
+
+  function apply(theme) {
+    root.setAttribute("data-theme", theme);
+    switchBtn.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
+    current = theme;
+  }
+
+  apply(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+  switchBtn.addEventListener("click", function () {
+    apply(current === "dark" ? "light" : "dark");
+  });
+
+  // Revelação sutil dos itens da linha do tempo
+  var items = document.querySelectorAll(".job");
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add("visible"); });
+  }
+})();
+</script>
+
+</body>
+</html>
